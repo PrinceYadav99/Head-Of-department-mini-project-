@@ -1,0 +1,732 @@
+import React, { useEffect, useState } from "react";
+
+// InstitutionHead_Prototype.jsx
+// Single-file React component prototype for the "Institution Head" role of a College ERP.
+// - Tailwind CSS classes are used for layout/styling.
+// - State is persisted to localStorage so you can reload and continue testing.
+// - This is a front-end prototype only (no backend). It demonstrates key features:
+//   Initial Setup, Layout Selection, Dashboard, Staff Management, Role-Based Access Control,
+//   Module & Field customization, Reports (mock), Activity Log, Contact Support.
+
+export default function InstitutionHeadPrototype() {
+  // ----- Persistence helpers -----
+  const LS_KEY = "erp_institution_head_prototype_v1";
+
+  const defaultState = {
+    setup: {
+      completed: false,
+      collegeName: "",
+      shortName: "",
+      contactEmail: "",
+      contactPhone: "",
+      logoUrl: "",
+      academicYear: "2025-2026",
+      layoutChoice: null, // 'default' | 'custom'
+    },
+    metrics: {
+      totalStudents: 1200,
+      latestAdmissions: 12,
+      overdueFees: 85,
+      hostelOccupancy: 72,
+    },
+    staff: [
+      { id: 1, name: "Alice Rao", email: "alice@college.edu", role: "Institution Head", active: true },
+      { id: 2, name: "Ravi Kumar", email: "ravi@college.edu", role: "Accounts Staff", active: true },
+    ],
+    roles: [
+      {
+        id: 1,
+        name: "Institution Head",
+        permissions: {
+          Admissions: ["view", "add", "edit", "delete"],
+          Fees: ["view", "edit"],
+        },
+      },
+      { id: 2, name: "Accounts Staff", permissions: { Fees: ["view", "edit"] } },
+    ],
+    modules: [
+      {
+        id: "m_admissions",
+        name: "Admissions",
+        fields: [
+          { id: "f_fullname", name: "Full Name", type: "text", required: true },
+          { id: "f_dob", name: "Date of Birth", type: "date", required: true },
+          { id: "f_course", name: "Course Applied", type: "dropdown", options: ["BSc", "BA", "BCom"], required: true },
+        ],
+      },
+      {
+        id: "m_fees",
+        name: "Fees",
+        fields: [
+          { id: "f_amount", name: "Amount", type: "number", required: true },
+          { id: "f_paid", name: "Amount Paid", type: "number", required: false },
+        ],
+      },
+    ],
+    activity: [],
+    supportTickets: [],
+  };
+
+  const [state, setState] = useState(() => {
+    try {
+      const raw = localStorage.getItem(LS_KEY);
+      return raw ? JSON.parse(raw) : defaultState;
+    } catch (e) {
+      console.error("Failed to load state from localStorage", e);
+      return defaultState;
+    }
+  });
+
+  useEffect(() => {
+    localStorage.setItem(LS_KEY, JSON.stringify(state));
+  }, [state]);
+
+  // Activity logger
+  function pushActivity(text) {
+    const entry = { id: Date.now(), text, time: new Date().toISOString() };
+    setState((s) => ({ ...s, activity: [entry, ...s.activity] }));
+  }
+
+  // ----- Setup handlers -----
+  function completeSetup(values) {
+    setState((s) => ({ ...s, setup: { ...s.setup, ...values, completed: true } }));
+    pushActivity(`Completed initial setup: ${values.collegeName} (${values.academicYear})`);
+  }
+
+  // ----- Layout selection -----
+  function chooseLayout(layout) {
+    setState((s) => ({ ...s, setup: { ...s.setup, layoutChoice: layout } }));
+    pushActivity(`Selected layout: ${layout}`);
+    if (layout === "default") {
+      // optionally pre-provision modules
+      setState((s) => ({ ...s, modules: s.modules }));
+    }
+  }
+
+  // ----- Staff management -----
+  function addStaff(staff) {
+    const newStaff = { ...staff, id: Date.now(), active: true };
+    setState((s) => ({ ...s, staff: [...s.staff, newStaff] }));
+    pushActivity(`Added staff: ${staff.name} (${staff.email})`);
+  }
+
+  function updateStaff(id, patch) {
+    setState((s) => ({ ...s, staff: s.staff.map((x) => (x.id === id ? { ...x, ...patch } : x)) }));
+    pushActivity(`Updated staff id ${id}`);
+  }
+
+  function removeStaff(id) {
+    setState((s) => ({ ...s, staff: s.staff.filter((x) => x.id !== id) }));
+    pushActivity(`Removed staff id ${id}`);
+  }
+
+  // ----- Role management -----
+  function addRole(role) {
+    const newRole = { ...role, id: Date.now() };
+    setState((s) => ({ ...s, roles: [...s.roles, newRole] }));
+    pushActivity(`Created role: ${role.name}`);
+  }
+
+  function updateRole(id, patch) {
+    setState((s) => ({ ...s, roles: s.roles.map((r) => (r.id === id ? { ...r, ...patch } : r)) }));
+    pushActivity(`Updated role: ${id}`);
+  }
+
+  function removeRole(id) {
+    setState((s) => ({ ...s, roles: s.roles.filter((r) => r.id !== id) }));
+    pushActivity(`Deleted role: ${id}`);
+  }
+
+  // ----- Modules & Fields -----
+  function addModule(mod) {
+    const newModule = { ...mod, id: `m_${Date.now()}` };
+    setState((s) => ({ ...s, modules: [...s.modules, newModule] }));
+    pushActivity(`Created module: ${mod.name}`);
+  }
+
+  function updateModule(id, patch) {
+    setState((s) => ({ ...s, modules: s.modules.map((m) => (m.id === id ? { ...m, ...patch } : m)) }));
+    pushActivity(`Updated module: ${id}`);
+  }
+
+  function removeModule(id) {
+    setState((s) => ({ ...s, modules: s.modules.filter((m) => m.id !== id) }));
+    pushActivity(`Deleted module: ${id}`);
+  }
+
+  function addFieldToModule(moduleId, field) {
+    setState((s) => ({
+      ...s,
+      modules: s.modules.map((m) => (m.id === moduleId ? { ...m, fields: [...m.fields, { ...field, id: `f_${Date.now()}` }] } : m)),
+    }));
+    pushActivity(`Added field ${field.name} to module ${moduleId}`);
+  }
+
+  function removeFieldFromModule(moduleId, fieldId) {
+    setState((s) => ({
+      ...s,
+      modules: s.modules.map((m) => (m.id === moduleId ? { ...m, fields: m.fields.filter((f) => f.id !== fieldId) } : m)),
+    }));
+    pushActivity(`Removed field ${fieldId} from module ${moduleId}`);
+  }
+
+  // ----- Support -----
+  function createSupportTicket(ticket) {
+    const newTicket = { id: Date.now(), ...ticket, status: "open", time: new Date().toISOString() };
+    setState((s) => ({ ...s, supportTickets: [newTicket, ...s.supportTickets] }));
+    pushActivity(`Created support ticket: ${ticket.subject}`);
+  }
+
+  // ----- Mock Reports -----
+  function generateReport(reportType) {
+    pushActivity(`Generated report: ${reportType}`);
+    alert(`Report '${reportType}' generated (mock). Check Activity Log.`);
+  }
+
+  // ----- UI state -----
+  const [activeTab, setActiveTab] = useState("dashboard");
+
+  return (
+    <div className="min-h-screen bg-gray-50 p-6">
+      <div className="max-w-7xl mx-auto">
+        <header className="mb-6">
+          <div className="flex items-center justify-between">
+            <div>
+              <h1 className="text-2xl font-bold">Institution Head — ERP Prototype</h1>
+              <p className="text-sm text-gray-600">Manage your college, staff, roles, modules, and reports.</p>
+            </div>
+            <div className="text-right">
+              <div className="text-xs text-gray-500">College:</div>
+              <div className="font-medium">{state.setup.collegeName || "(Not set)"}</div>
+            </div>
+          </div>
+        </header>
+
+        <div className="grid grid-cols-12 gap-6">
+          <aside className="col-span-3 bg-white rounded-lg shadow p-4">
+            <nav className="space-y-2 text-sm">
+              <NavButton label="Dashboard" active={activeTab === "dashboard"} onClick={() => setActiveTab("dashboard")} />
+              <NavButton label="Initial Setup" active={activeTab === "setup"} onClick={() => setActiveTab("setup")} />
+              <NavButton label="Layout" active={activeTab === "layout"} onClick={() => setActiveTab("layout")} />
+              <NavButton label="Staff" active={activeTab === "staff"} onClick={() => setActiveTab("staff")} />
+              <NavButton label="Roles (RBAC)" active={activeTab === "roles"} onClick={() => setActiveTab("roles")} />
+              <NavButton label="Modules" active={activeTab === "modules"} onClick={() => setActiveTab("modules")} />
+              <NavButton label="Reports" active={activeTab === "reports"} onClick={() => setActiveTab("reports")} />
+              <NavButton label="Activity Log" active={activeTab === "activity"} onClick={() => setActiveTab("activity")} />
+              <NavButton label="Support" active={activeTab === "support"} onClick={() => setActiveTab("support")} />
+            </nav>
+
+            <div className="mt-4 text-xs text-gray-500">
+              <div>Persistence: <span className="font-medium">localStorage</span></div>
+              <div className="mt-2">Tip: Try creating roles, modules and staff. Actions will appear in Activity Log.</div>
+            </div>
+          </aside>
+
+          <main className="col-span-9">
+            <div className="space-y-6">
+              {activeTab === "dashboard" && (
+                <Dashboard state={state} onGenerateReport={generateReport} />
+              )}
+
+              {activeTab === "setup" && (
+                <InitialSetupForm initial={state.setup} onComplete={completeSetup} />
+              )}
+
+              {activeTab === "layout" && (
+                <LayoutChooser chosen={state.setup.layoutChoice} onChoose={chooseLayout} />
+              )}
+
+              {activeTab === "staff" && (
+                <StaffManager staff={state.staff} roles={state.roles} onAdd={addStaff} onUpdate={updateStaff} onRemove={removeStaff} />
+              )}
+
+              {activeTab === "roles" && (
+                <RoleManager roles={state.roles} modules={state.modules} onAdd={addRole} onUpdate={updateRole} onRemove={removeRole} />
+              )}
+
+              {activeTab === "modules" && (
+                <ModuleManager modules={state.modules} onAddModule={addModule} onUpdateModule={updateModule} onRemoveModule={removeModule} onAddField={addFieldToModule} onRemoveField={removeFieldFromModule} />
+              )}
+
+              {activeTab === "reports" && (
+                <ReportsPanel onGenerate={generateReport} />
+              )}
+
+              {activeTab === "activity" && (
+                <ActivityLog entries={state.activity} />
+              )}
+
+              {activeTab === "support" && (
+                <SupportPanel onCreateTicket={createSupportTicket} tickets={state.supportTickets} />
+              )}
+            </div>
+          </main>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ---------- Small UI components ----------
+function NavButton({ label, active, onClick }) {
+  return (
+    <button onClick={onClick} className={`w-full text-left px-3 py-2 rounded ${active ? "bg-indigo-50 text-indigo-700" : "hover:bg-gray-50"}`}>
+      {label}
+    </button>
+  );
+}
+
+function Card({ children }) {
+  return <div className="bg-white shadow rounded p-4">{children}</div>;
+}
+
+// ---------- Dashboard ----------
+function Dashboard({ state, onGenerateReport }) {
+  return (
+    <div className="grid grid-cols-1 gap-4">
+      <div className="grid grid-cols-4 gap-4">
+        <Card>
+          <div className="text-sm text-gray-500">Total Students</div>
+          <div className="text-2xl font-semibold">{state.metrics.totalStudents}</div>
+        </Card>
+        <Card>
+          <div className="text-sm text-gray-500">Latest Admissions</div>
+          <div className="text-2xl font-semibold">{state.metrics.latestAdmissions}</div>
+        </Card>
+        <Card>
+          <div className="text-sm text-gray-500">Overdue Fees</div>
+          <div className="text-2xl font-semibold">{state.metrics.overdueFees}</div>
+        </Card>
+        <Card>
+          <div className="text-sm text-gray-500">Hostel Occupancy (%)</div>
+          <div className="text-2xl font-semibold">{state.metrics.hostelOccupancy}%</div>
+        </Card>
+      </div>
+
+      <div className="grid grid-cols-3 gap-4">
+        <Card>
+          <div className="text-sm text-gray-500">Quick Actions</div>
+          <div className="mt-2 space-x-2">
+            <button className="px-3 py-1 rounded border" onClick={() => onGenerateReport("Admissions Summary")}>Admissions Summary</button>
+            <button className="px-3 py-1 rounded border" onClick={() => onGenerateReport("Fees Collection")}>Fees Collection</button>
+          </div>
+        </Card>
+
+        <Card>
+          <div className="text-sm text-gray-500">Recent Activity</div>
+          <ol className="mt-2 text-xs max-h-32 overflow-auto">
+            {state.activity.slice(0, 6).map((a) => (
+              <li key={a.id} className="py-1 border-b">{new Date(a.time).toLocaleString()} — {a.text}</li>
+            ))}
+            {state.activity.length === 0 && <li className="text-gray-400">No activity yet.</li>}
+          </ol>
+        </Card>
+
+        <Card>
+          <div className="text-sm text-gray-500">System Status</div>
+          <div className="mt-2 text-xs">All core services are <span className="font-medium text-green-600">operational</span> (mock).</div>
+        </Card>
+      </div>
+    </div>
+  );
+}
+
+// ---------- Initial Setup Form ----------
+function InitialSetupForm({ initial, onComplete }) {
+  const [form, setForm] = useState({ ...initial });
+  function submit(e) {
+    e.preventDefault();
+    if (!form.collegeName) return alert("Please provide a college name");
+    onComplete(form);
+  }
+  return (
+    <Card>
+      <h2 className="text-lg font-semibold mb-2">Initial Login & Institution Setup</h2>
+      <form onSubmit={submit} className="space-y-3">
+        <div>
+          <label className="text-sm">College Full Name</label>
+          <input value={form.collegeName} onChange={(e) => setForm({ ...form, collegeName: e.target.value })} className="w-full mt-1 p-2 border rounded" />
+        </div>
+        <div>
+          <label className="text-sm">Short Name / Acronym</label>
+          <input value={form.shortName} onChange={(e) => setForm({ ...form, shortName: e.target.value })} className="w-full mt-1 p-2 border rounded" />
+        </div>
+        <div className="grid grid-cols-3 gap-3">
+          <div>
+            <label className="text-sm">Contact Email</label>
+            <input value={form.contactEmail} onChange={(e) => setForm({ ...form, contactEmail: e.target.value })} className="w-full mt-1 p-2 border rounded" />
+          </div>
+          <div>
+            <label className="text-sm">Contact Phone</label>
+            <input value={form.contactPhone} onChange={(e) => setForm({ ...form, contactPhone: e.target.value })} className="w-full mt-1 p-2 border rounded" />
+          </div>
+          <div>
+            <label className="text-sm">Academic Year</label>
+            <input value={form.academicYear} onChange={(e) => setForm({ ...form, academicYear: e.target.value })} className="w-full mt-1 p-2 border rounded" />
+          </div>
+        </div>
+        <div>
+          <label className="text-sm">College Logo URL (optional)</label>
+          <input value={form.logoUrl} onChange={(e) => setForm({ ...form, logoUrl: e.target.value })} className="w-full mt-1 p-2 border rounded" />
+        </div>
+        <div className="flex items-center space-x-2">
+          <button className="px-4 py-2 bg-indigo-600 text-white rounded" type="submit">Complete Setup</button>
+          <div className="text-sm text-gray-500">After completing, choose a layout in Layout tab.</div>
+        </div>
+      </form>
+    </Card>
+  );
+}
+
+// ---------- Layout Chooser ----------
+function LayoutChooser({ chosen, onChoose }) {
+  return (
+    <div className="space-y-4">
+      <Card>
+        <h3 className="font-semibold">Choose Initial Layout</h3>
+        <div className="mt-3 grid grid-cols-2 gap-4">
+          <div className={`p-4 rounded border ${chosen === "default" ? "ring-2 ring-indigo-300" : "hover:shadow"}`}>
+            <h4 className="font-medium">Default College ERP Layout</h4>
+            <p className="text-sm text-gray-600 mt-1">Pre-configured modules: Admissions, Fees, Hostel, Library, Examinations, Labs</p>
+            <div className="mt-3">
+              <button onClick={() => onChoose("default")} className="px-3 py-1 rounded border">Select Default</button>
+            </div>
+          </div>
+
+          <div className={`p-4 rounded border ${chosen === "custom" ? "ring-2 ring-indigo-300" : "hover:shadow"}`}>
+            <h4 className="font-medium">Start with Custom Layout</h4>
+            <p className="text-sm text-gray-600 mt-1">Start minimal and add only modules you need (Student profile + User management).</p>
+            <div className="mt-3">
+              <button onClick={() => onChoose("custom")} className="px-3 py-1 rounded border">Select Custom</button>
+            </div>
+          </div>
+        </div>
+      </Card>
+
+      <Card>
+        <div className="text-sm text-gray-500">Current selection: <span className="font-medium">{chosen || "(none)"}</span></div>
+      </Card>
+    </div>
+  );
+}
+
+// ---------- Staff Manager ----------
+function StaffManager({ staff, roles, onAdd, onUpdate, onRemove }) {
+  const [form, setForm] = useState({ name: "", email: "", role: roles[0]?.name || "" });
+
+  useEffect(() => {
+    if (roles.length && !form.role) setForm((f) => ({ ...f, role: roles[0].name }));
+  }, [roles]);
+
+  function submit(e) {
+    e.preventDefault();
+    if (!form.name || !form.email) return alert("Name and email required");
+    onAdd(form);
+    setForm({ name: "", email: "", role: roles[0]?.name || "" });
+  }
+
+  return (
+    <Card>
+      <h3 className="font-semibold">Staff Management</h3>
+      <form onSubmit={submit} className="mt-3 grid grid-cols-3 gap-3">
+        <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Full name" className="p-2 border rounded" />
+        <input value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} placeholder="Email" className="p-2 border rounded" />
+        <div className="flex">
+          <select value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value })} className="p-2 border rounded w-full">
+            {roles.map((r) => <option key={r.id} value={r.name}>{r.name}</option>)}
+          </select>
+          <button className="ml-2 px-3 py-1 bg-indigo-600 text-white rounded" type="submit">Add</button>
+        </div>
+      </form>
+
+      <div className="mt-4">
+        <table className="w-full text-sm">
+          <thead className="text-left text-gray-500">
+            <tr><th>Name</th><th>Email</th><th>Role</th><th>Active</th><th></th></tr>
+          </thead>
+          <tbody>
+            {staff.map((s) => (
+              <tr key={s.id} className="border-t">
+                <td className="py-2">{s.name}</td>
+                <td>{s.email}</td>
+                <td>{s.role}</td>
+                <td>{s.active ? "Yes" : "No"}</td>
+                <td className="text-right">
+                  <button onClick={() => onUpdate(s.id, { active: !s.active })} className="px-2 py-1 rounded border mr-2">{s.active ? "Deactivate" : "Activate"}</button>
+                  <button onClick={() => onRemove(s.id)} className="px-2 py-1 rounded border">Remove</button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </Card>
+  );
+}
+
+// ---------- Role Manager (RBAC) ----------
+function RoleManager({ roles, modules, onAdd, onUpdate, onRemove }) {
+  const [newRoleName, setNewRoleName] = useState("");
+  const [selectedRole, setSelectedRole] = useState(null);
+
+  useEffect(() => {
+    if (roles.length && !selectedRole) setSelectedRole(roles[0]);
+  }, [roles]);
+
+  function createRole(e) {
+    e.preventDefault();
+    if (!newRoleName) return alert("Enter a role name");
+    onAdd({ name: newRoleName, permissions: {} });
+    setNewRoleName("");
+  }
+
+  function togglePermission(roleId, moduleName, action) {
+    const role = roles.find((r) => r.id === roleId);
+    const current = role.permissions[moduleName] || [];
+    const has = current.includes(action);
+    const updatedPerms = { ...role.permissions, [moduleName]: has ? current.filter((a) => a !== action) : [...current, action] };
+    onUpdate(roleId, { permissions: updatedPerms });
+  }
+
+  return (
+    <Card>
+      <h3 className="font-semibold">Role-Based Access Control (RBAC)</h3>
+      <div className="mt-3 grid grid-cols-3 gap-4">
+        <div>
+          <form onSubmit={createRole} className="flex">
+            <input value={newRoleName} onChange={(e) => setNewRoleName(e.target.value)} placeholder="New role name" className="p-2 border rounded w-full" />
+            <button className="ml-2 px-3 py-1 bg-indigo-600 text-white rounded">Create</button>
+          </form>
+
+          <div className="mt-3">
+            <ul className="text-sm">
+              {roles.map((r) => (
+                <li key={r.id} className={`py-1 ${selectedRole?.id === r.id ? "font-medium" : ""}`}>
+                  <button onClick={() => setSelectedRole(r)}>{r.name}</button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+
+        <div className="col-span-2">
+          <div className="text-sm text-gray-600">Selected Role:</div>
+          <div className="mt-2 p-3 border rounded bg-gray-50">
+            {selectedRole ? (
+              <div>
+                <div className="font-medium">{selectedRole.name}</div>
+                <div className="mt-2 text-xs text-gray-500">Permissions:</div>
+                <div className="mt-2 space-y-2">
+                  {modules.map((m) => (
+                    <div key={m.id} className="p-2 border rounded">
+                      <div className="font-medium">{m.name}</div>
+                      <div className="mt-1 text-xs">Actions: view, add, edit, delete</div>
+                      <div className="mt-2 space-x-2">
+                        {['view','add','edit','delete'].map((action) => (
+                          <label key={action} className="text-sm">
+                            <input type="checkbox" checked={(selectedRole.permissions[m.name] || []).includes(action)} onChange={() => togglePermission(selectedRole.id, m.name, action)} /> <span className="ml-1">{action}</span>
+                          </label>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                <div className="mt-3">
+                  <button onClick={() => onRemove(selectedRole.id)} className="px-3 py-1 rounded border">Delete Role</button>
+                </div>
+              </div>
+            ) : (
+              <div className="text-gray-400">No role selected.</div>
+            )}
+          </div>
+        </div>
+      </div>
+    </Card>
+  );
+}
+
+// ---------- Module Manager ----------
+function ModuleManager({ modules, onAddModule, onUpdateModule, onRemoveModule, onAddField, onRemoveField }) {
+  const [moduleName, setModuleName] = useState("");
+  const [selectedModule, setSelectedModule] = useState(modules[0] || null);
+  const [fieldForm, setFieldForm] = useState({ name: "", type: "text", required: false });
+
+  useEffect(() => {
+    setSelectedModule(modules[0] || null);
+  }, [modules.length]);
+
+  function createModule(e) {
+    e.preventDefault();
+    if (!moduleName) return alert("Module name required");
+    onAddModule({ name: moduleName, fields: [] });
+    setModuleName("");
+  }
+
+  function addField(e) {
+    e.preventDefault();
+    if (!fieldForm.name) return alert("Field name required");
+    onAddField(selectedModule.id, { ...fieldForm });
+    setFieldForm({ name: "", type: "text", required: false });
+  }
+
+  return (
+    <Card>
+      <h3 className="font-semibold">Module & Field Customization</h3>
+      <div className="mt-3 grid grid-cols-3 gap-4">
+        <div>
+          <form onSubmit={createModule} className="flex">
+            <input value={moduleName} onChange={(e) => setModuleName(e.target.value)} placeholder="New module name" className="p-2 border rounded w-full" />
+            <button className="ml-2 px-3 py-1 bg-indigo-600 text-white rounded">Create</button>
+          </form>
+
+          <div className="mt-3">
+            <ul className="text-sm">
+              {modules.map((m) => (
+                <li key={m.id} className={`py-1 ${selectedModule?.id === m.id ? "font-medium" : ""}`}>
+                  <button onClick={() => setSelectedModule(m)}>{m.name}</button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+
+        <div className="col-span-2">
+          <div className="p-3 border rounded bg-gray-50">
+            {selectedModule ? (
+              <div>
+                <div className="font-medium">{selectedModule.name}</div>
+                <div className="text-xs text-gray-500 mt-1">Fields:</div>
+                <div className="mt-2 space-y-2">
+                  {selectedModule.fields.map((f) => (
+                    <div key={f.id} className="flex items-center justify-between border p-2 rounded">
+                      <div>
+                        <div className="font-medium text-sm">{f.name} <span className="text-xs text-gray-400">({f.type})</span></div>
+                        <div className="text-xs text-gray-500">Required: {f.required ? "Yes" : "No"}</div>
+                      </div>
+                      <div>
+                        <button onClick={() => onRemoveField(selectedModule.id, f.id)} className="px-2 py-1 border rounded">Remove</button>
+                      </div>
+                    </div>
+                  ))}
+
+                  {selectedModule.fields.length === 0 && <div className="text-gray-400">No fields yet.</div>}
+                </div>
+
+                <form onSubmit={addField} className="mt-3 grid grid-cols-4 gap-2">
+                  <input className="p-2 border rounded" placeholder="Field name" value={fieldForm.name} onChange={(e) => setFieldForm({ ...fieldForm, name: e.target.value })} />
+                  <select className="p-2 border rounded" value={fieldForm.type} onChange={(e) => setFieldForm({ ...fieldForm, type: e.target.value })}>
+                    <option value="text">Text</option>
+                    <option value="number">Number</option>
+                    <option value="date">Date</option>
+                    <option value="dropdown">Dropdown</option>
+                    <option value="checkbox">Checkbox</option>
+                  </select>
+                  <label className="flex items-center">
+                    <input type="checkbox" checked={fieldForm.required} onChange={(e) => setFieldForm({ ...fieldForm, required: e.target.checked })} />
+                    <span className="ml-2">Required</span>
+                  </label>
+                  <button className="px-3 py-1 bg-indigo-600 text-white rounded">Add Field</button>
+                </form>
+
+                <div className="mt-3">
+                  <button onClick={() => onRemoveModule(selectedModule.id)} className="px-3 py-1 rounded border">Delete Module</button>
+                </div>
+              </div>
+            ) : (
+              <div className="text-gray-400">No module selected.</div>
+            )}
+          </div>
+        </div>
+      </div>
+    </Card>
+  );
+}
+
+// ---------- Reports Panel ----------
+function ReportsPanel({ onGenerate }) {
+  return (
+    <Card>
+      <h3 className="font-semibold">Reports & Dashboards</h3>
+      <div className="mt-3 grid grid-cols-3 gap-4">
+        <div className="p-3 border rounded">
+          <div className="font-medium">Admissions Report</div>
+          <div className="text-xs text-gray-500 mt-1">Summary of admissions by course and month (mock)</div>
+          <div className="mt-2">
+            <button className="px-3 py-1 rounded border" onClick={() => onGenerate('Admissions Report')}>Generate</button>
+          </div>
+        </div>
+        <div className="p-3 border rounded">
+          <div className="font-medium">Fees Collection</div>
+          <div className="text-xs text-gray-500 mt-1">Track payments, outstanding dues (mock)</div>
+          <div className="mt-2">
+            <button className="px-3 py-1 rounded border" onClick={() => onGenerate('Fees Collection')}>Generate</button>
+          </div>
+        </div>
+        <div className="p-3 border rounded">
+          <div className="font-medium">Hostel Occupancy</div>
+          <div className="text-xs text-gray-500 mt-1">Room allocation & occupancy (mock)</div>
+          <div className="mt-2">
+            <button className="px-3 py-1 rounded border" onClick={() => onGenerate('Hostel Occupancy')}>Generate</button>
+          </div>
+        </div>
+      </div>
+    </Card>
+  );
+}
+
+// ---------- Activity Log ----------
+function ActivityLog({ entries }) {
+  return (
+    <Card>
+      <h3 className="font-semibold">Activity Log</h3>
+      <div className="mt-2 text-sm max-h-96 overflow-auto">
+        {entries.length === 0 && <div className="text-gray-400">No activity yet.</div>}
+        <ol className="space-y-2">
+          {entries.map((e) => (
+            <li key={e.id} className="border rounded p-2">
+              <div className="text-xs text-gray-500">{new Date(e.time).toLocaleString()}</div>
+              <div className="mt-1">{e.text}</div>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </Card>
+  );
+}
+
+// ---------- Support Panel ----------
+function SupportPanel({ onCreateTicket, tickets }) {
+  const [form, setForm] = useState({ subject: "", message: "" });
+  function submit(e) {
+    e.preventDefault();
+    if (!form.subject || !form.message) return alert("Subject and message required");
+    onCreateTicket(form);
+    setForm({ subject: "", message: "" });
+  }
+  return (
+    <Card>
+      <h3 className="font-semibold">Contact Developer / Support</h3>
+      <form onSubmit={submit} className="mt-3 grid gap-2">
+        <input value={form.subject} onChange={(e) => setForm({ ...form, subject: e.target.value })} placeholder="Subject" className="p-2 border rounded" />
+        <textarea value={form.message} onChange={(e) => setForm({ ...form, message: e.target.value })} placeholder="Message" className="p-2 border rounded" />
+        <div>
+          <button className="px-3 py-1 bg-indigo-600 text-white rounded">Send to Developer</button>
+        </div>
+      </form>
+
+      <div className="mt-4">
+        <div className="text-sm text-gray-500">Previous tickets:</div>
+        <ul className="mt-2 text-sm">
+          {tickets.map((t) => (
+            <li key={t.id} className="py-2 border-t">
+              <div className="font-medium">{t.subject}</div>
+              <div className="text-xs text-gray-500">{t.time} — status: {t.status}</div>
+              <div className="mt-1">{t.message}</div>
+            </li>
+          ))}
+          {tickets.length === 0 && <li className="text-gray-400">No tickets yet.</li>}
+        </ul>
+      </div>
+    </Card>
+  );
+}
