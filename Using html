@@ -1,0 +1,571 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Institution Head — ERP Prototype</title>
+
+  <!-- Tailwind for utility classes + custom CSS for professional look -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <style>
+    /* --- Professional flat admin CSS tweaks --- */
+    :root{
+      --bg:#0f1724;        /* deep slate background tone */
+      --panel:#ffffff;     /* white panels */
+      --muted:#6b7280;     /* muted text */
+      --accent:#4f46e5;    /* indigo accent */
+      --soft:#f8fafc;      /* soft surface */
+    }
+
+    html,body { height:100%; margin:0; font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial; background: radial-gradient(1200px 600px at 10% 10%, rgba(79,70,229,0.08), transparent), linear-gradient(180deg, rgba(15,23,36,1) 0%, rgba(15,23,36,1) 100%); color:#0f1724; }
+
+    .app-shell { max-width:1200px; margin:28px auto; padding:20px; }
+    .header { display:flex; justify-content:space-between; align-items:center; gap:16px; color:var(--soft); }
+    .brand { display:flex; gap:14px; align-items:center; }
+    .logo { width:56px; height:56px; border-radius:10px; background:linear-gradient(135deg,var(--accent), #06b6d4); box-shadow: 0 6px 18px rgba(79,70,229,0.18); display:flex; align-items:center; justify-content:center; color:white; font-weight:700; font-size:18px; }
+    .brand h1 { margin:0; color:white; font-size:20px; font-weight:600; }
+    .brand p { margin:0; color: #d1d5db; font-size:12px; }
+
+    .top-right { display:flex; gap:12px; align-items:center; }
+    .btn { padding:8px 12px; border-radius:8px; cursor:pointer; border:0; background:white; color:var(--bg); font-weight:600; box-shadow: 0 4px 12px rgba(2,6,23,0.15); }
+    .btn.secondary { background:transparent; border:1px solid rgba(255,255,255,0.08); color:#e6eef8; font-weight:500; box-shadow:none; }
+
+    .layout { margin-top:18px; display:grid; grid-template-columns:260px 1fr; gap:20px; }
+    .sidebar { background: rgba(255,255,255,0.03); border-radius:10px; padding:14px; min-height:520px; color:#e6eef8; }
+    .sidebar .nav-btn { width:100%; text-align:left; padding:10px 12px; border-radius:8px; font-weight:600; color:#dbeafe; margin-bottom:8px; background:transparent; border:0; cursor:pointer; }
+    .sidebar .nav-btn.active { background: rgba(79,70,229,0.12); color:white; box-shadow: inset 0 0 0 1px rgba(79,70,229,0.03); }
+
+    .main { background: rgba(255,255,255,0.98); border-radius:12px; padding:20px; min-height:520px; box-shadow: 0 8px 30px rgba(2,6,23,0.12); }
+    .section { margin-bottom:18px; padding:18px; border-radius:10px; background: linear-gradient(180deg,#fff,#fbfdff); box-shadow: 0 6px 18px rgba(2,6,23,0.04); }
+    .section h2 { margin:0 0 8px 0; font-size:18px; font-weight:800; color:#0f1724; } /* bold section title */
+    .section .muted { color:var(--muted); font-size:13px; margin-bottom:8px; }
+
+    .grid-4 { display:grid; grid-template-columns: repeat(4, 1fr); gap:12px; }
+    .stat { padding:16px; border-radius:10px; background:linear-gradient(180deg,#fff,#f8fafc); box-shadow: 0 6px 14px rgba(15,23,42,0.04); height:100px; display:flex; flex-direction:column; justify-content:center; }
+    .stat .label { color:var(--muted); font-size:13px; font-weight:700; }
+    .stat .value { font-size:22px; font-weight:900; margin-top:6px; color:#0f1724; }
+
+    .activity-list { max-height:260px; overflow:auto; padding-right:6px; }
+    .activity-item { padding:8px 10px; border-radius:8px; border:1px solid #eef2ff; margin-bottom:8px; background:#ffffff; font-size:13px; }
+
+    input[type="text"], input[type="email"], select, textarea, input[type="file"] { width:100%; padding:8px 10px; border:1px solid #e6eef8; border-radius:8px; font-size:13px; }
+    table { width:100%; border-collapse:collapse; font-size:13px; }
+    table thead th { text-align:left; color:var(--muted); padding-bottom:8px; font-weight:800; }
+    table tbody td { padding:10px 8px; border-top:1px solid #f1f5f9; }
+
+    .card-actions { display:flex; gap:8px; align-items:center; justify-content:flex-end; }
+
+    /* responsive */
+    @media (max-width: 900px) {
+      .layout { grid-template-columns: 1fr; }
+      .grid-4 { grid-template-columns: repeat(2,1fr); }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Header -->
+    <div class="header">
+      <div class="brand">
+        <div class="logo" id="logoSquare">ER</div>
+        <div>
+          <h1 id="siteTitle">Institution Head Console</h1>
+          <p id="siteSubtitle">ERP — Manage your college effectively</p>
+        </div>
+      </div>
+
+      <div class="top-right">
+        <div style="text-align:right">
+          <div style="font-weight:700; color:#f8fafc;" id="headerCollege">(College not set)</div>
+          <div style="font-size:12px; color:#cbd5e1;">Connected as Institution Head</div>
+        </div>
+        <button id="btnReset" class="btn secondary">Reset Demo</button>
+        <button id="btnSignout" class="btn">Sign out</button>
+      </div>
+    </div>
+
+    <div class="layout">
+      <aside class="sidebar">
+        <div style="margin-bottom:12px; font-weight:800; color:#c7d2fe;">Navigation</div>
+        <div id="nav"></div>
+        <div style="margin-top:18px; color:#93c5fd; font-size:12px;">Persistence: localStorage • Single-file demo</div>
+      </aside>
+
+      <main class="main">
+        <div id="mainArea"></div>
+      </main>
+    </div>
+  </div>
+
+  <script>
+  (function(){
+    /* ---------- State & persistence ---------- */
+    const LS_KEY = 'erp_inst_head_flat_v1';
+    const DEFAULT = {
+      setup: { completed:false, step:1, collegeName:'', shortName:'', contactEmail:'', contactPhone:'', logoDataUrl:'', academicYear:'2025-2026', layoutChoice:null },
+      metrics: { totalStudents:1250, latestAdmissions:18, overdueFees:52, hostelOccupancy:68 },
+      staff: [{ id:1, name:'Priya Singh', email:'priya@college.edu', role:'Institution Head', active:true }],
+      roles: [{ id:1, name:'Institution Head', permissions:{} }, { id:2, name:'Accounts Staff', permissions:{} }],
+      modules: [{ id:'m_admissions', name:'Admissions', fields:[ { id:'f1', name:'Full Name', type:'text', required:true }, { id:'f2', name:'Course', type:'dropdown', options:['BSc','BA','BCom'], required:true } ] }],
+      activity: [],
+      tickets: []
+    };
+
+    let state = loadState();
+
+    function loadState(){
+      try{
+        const raw = localStorage.getItem(LS_KEY);
+        return raw ? JSON.parse(raw) : JSON.parse(JSON.stringify(DEFAULT));
+      }catch(e){ console.error(e); return JSON.parse(JSON.stringify(DEFAULT)); }
+    }
+    function saveState(){ localStorage.setItem(LS_KEY, JSON.stringify(state)); renderApp(); }
+    function pushActivity(text, meta = {}){ const entry = { id:Date.now(), text, time:new Date().toISOString(), ...meta }; state.activity.unshift(entry); saveState(); }
+
+    /* ---------- helpers ---------- */
+    function el(tag, props={}, ...children){
+      const node = document.createElement(tag);
+      for(const k in props){
+        if(k==='class') node.className = props[k];
+        else if(k==='html') node.innerHTML = props[k];
+        else node.setAttribute(k, props[k]);
+      }
+      for(const c of children){
+        if(typeof c === 'string') node.appendChild(document.createTextNode(c));
+        else if(c instanceof Node) node.appendChild(c);
+      }
+      return node;
+    }
+    function btn(text, cls='btn', cb){ const b = el('button',{ class: cls }, text); b.onclick = cb; return b; }
+
+    /* ---------- app state ---------- */
+    let currentTab = 'setup'; // force setup if not done
+    function setTab(t){ currentTab = t; renderApp(); }
+
+    /* ---------- navigation ---------- */
+    function renderNav(){
+      const items = ['dashboard','setup','staff','roles','modules','reports','activity','support'];
+      const nav = document.getElementById('nav');
+      nav.innerHTML = '';
+      items.forEach(i=>{
+        const label = i.charAt(0).toUpperCase()+i.slice(1);
+        const btnEl = el('button',{ class: `nav-btn ${currentTab===i? 'active':''}` }, label);
+        btnEl.onclick = () => { if(!state.setup.completed && i!=='setup'){ currentTab='setup'; } else { setTab(i); } };
+        nav.appendChild(btnEl);
+      });
+    }
+
+    /* ---------- main renderer ---------- */
+    function renderApp(){
+      // header details
+      document.getElementById('headerCollege').textContent = state.setup.collegeName || "(College not set)";
+      document.getElementById('siteTitle').textContent = state.setup.shortName ? state.setup.shortName + ' – Institution Head' : 'Institution Head Console';
+      const logoSquare = document.getElementById('logoSquare');
+      if(state.setup.logoDataUrl){
+        logoSquare.style.background = 'transparent';
+        logoSquare.innerHTML = `<img src="${state.setup.logoDataUrl}" style="width:100%;height:100%;object-fit:cover;border-radius:8px;" />`;
+      } else {
+        logoSquare.innerHTML = 'ER';
+        logoSquare.style.background = 'linear-gradient(135deg,var(--accent), #06b6d4)';
+      }
+
+      renderNav();
+
+      const main = document.getElementById('mainArea');
+      main.innerHTML = '';
+
+      // enforce setup first
+      if(!state.setup.completed && currentTab !== 'setup') currentTab = 'setup';
+
+      switch(currentTab){
+        case 'setup': renderSetup(main); break;
+        case 'dashboard': renderDashboard(main); break;
+        case 'staff': renderStaff(main); break;
+        case 'roles': renderRoles(main); break;
+        case 'modules': renderModules(main); break;
+        case 'reports': renderReports(main); break;
+        case 'activity': renderActivity(main); break;
+        case 'support': renderSupport(main); break;
+        default: renderDashboard(main);
+      }
+    }
+
+    /* ---------- Setup (onboarding) ---------- */
+    function renderSetup(container){
+      const sec = el('div',{ class:'section' });
+      sec.appendChild(el('h2',{}, 'Onboarding — Initial Setup'));
+      sec.appendChild(el('div',{ class:'muted' }, 'Complete these steps to configure your college ERP.'));
+
+      // Step area
+      const stepBox = el('div',{ class:'mt-4' });
+
+      // step 1: institution info
+      const step1 = el('div',{ id:'setup-step-1' });
+      const grid = el('div',{ class:'grid gap-3', style:'grid-template-columns:repeat(2,1fr);' });
+
+      const makeInput = (key, placeholder, type='text') => {
+        const input = el('input',{ type, value: state.setup[key] || '', placeholder });
+        input.oninput = e => { state.setup[key] = e.target.value; };
+        return input;
+      };
+
+      grid.appendChild(makeInput('collegeName','College Full Name'));
+      grid.appendChild(makeInput('shortName','Short Name / Acronym'));
+      grid.appendChild(makeInput('contactEmail','Contact Email','email'));
+      grid.appendChild(makeInput('contactPhone','Contact Phone'));
+      grid.appendChild(makeInput('academicYear','Academic Year (e.g. 2025-2026)'));
+
+      // logo upload
+      const logoDiv = el('div',{});
+      logoDiv.appendChild(el('label',{ class:'muted' }, 'College Logo'));
+      const file = el('input',{ type:'file', accept:'image/*' });
+      file.onchange = e => {
+        const f = e.target.files[0]; if(!f) return;
+        const r = new FileReader(); r.onload = () => { state.setup.logoDataUrl = r.result; saveState(); }; r.readAsDataURL(f);
+      };
+      logoDiv.appendChild(file);
+      grid.appendChild(logoDiv);
+
+      step1.appendChild(grid);
+      stepBox.appendChild(step1);
+
+      // step 2: layout chooser
+      const step2 = el('div',{ id:'setup-step-2', style: state.setup.step===2? 'display:block;':'display:none;' });
+      step2.appendChild(el('div',{ class:'mt-4' }, el('h3',{}, 'Choose Layout')));
+      const layoutGrid = el('div',{ class:'grid gap-4', style:'grid-template-columns:repeat(2,1fr); margin-top:8px;' });
+      const defaultCard = el('div',{ class:`p-4 border rounded clickable ${state.setup.layoutChoice==='default' ? 'ring-2 ring-indigo-300':''}` }, el('div',{ class:'font-medium' }, 'Default Layout'), el('div',{ class:'muted' }, 'Pre-configured modules: Admissions, Fees, Hostel, Library, Exams.'));
+      defaultCard.onclick = () => { state.setup.layoutChoice = 'default'; saveState(); };
+      const customCard = el('div',{ class:`p-4 border rounded clickable ${state.setup.layoutChoice==='custom' ? 'ring-2 ring-indigo-300':''}` }, el('div',{ class:'font-medium' }, 'Custom Layout'), el('div',{ class:'muted' }, 'Start minimal and add modules later.'));
+      customCard.onclick = () => { state.setup.layoutChoice = 'custom'; saveState(); };
+      layoutGrid.appendChild(defaultCard); layoutGrid.appendChild(customCard);
+      step2.appendChild(layoutGrid);
+      stepBox.appendChild(step2);
+
+      // step 3: confirm
+      const step3 = el('div',{ id:'setup-step-3', style: state.setup.step===3? 'display:block;':'display:none;' });
+      step3.appendChild(el('div',{ class:'mt-4' }, el('h3',{}, 'Confirm & Launch')));
+      const summary = el('div',{ class:'muted', style:'margin-top:8px;' }, '');
+      summary.innerHTML = `<strong>Name:</strong> ${state.setup.collegeName || '(not set)'}<br/><strong>Academic Year:</strong> ${state.setup.academicYear || '(not set)'}<br/><strong>Layout:</strong> ${state.setup.layoutChoice || '(not chosen)'}`;
+      step3.appendChild(summary);
+      stepBox.appendChild(step3);
+
+      sec.appendChild(stepBox);
+
+      // controls (Back / Next / Finish)
+      const ctr = el('div',{ class:'card-actions', style:'margin-top:14px;' });
+      const back = btn('Back','btn secondary', ()=> {
+        if(state.setup.step>1){ state.setup.step--; saveState(); }
+      });
+      ctr.appendChild(back);
+
+      if(state.setup.step < 3){
+        const next = btn('Next','btn', ()=> { state.setup.step++; saveState(); });
+        ctr.appendChild(next);
+      } else {
+        const finish = btn('Finish & Launch','btn', ()=> {
+          if(!state.setup.collegeName) { alert('Please set a college name'); return; }
+          state.setup.completed = true;
+          pushActivity(`Completed onboarding for ${state.setup.collegeName}`, { type:'setup' });
+          saveState();
+          currentTab = 'dashboard';
+          renderApp();
+        });
+        ctr.appendChild(finish);
+      }
+
+      sec.appendChild(ctr);
+      container.appendChild(sec);
+    }
+
+    /* ---------- Dashboard ---------- */
+    function renderDashboard(container){
+      const sec = el('div',{ class:'section' });
+      sec.appendChild(el('h2',{}, 'Dashboard'));
+      sec.appendChild(el('div',{ class:'muted' }, 'Quick overview and recent activity.'));
+
+      // stats
+      const g = el('div',{ class:'grid-4', style:'margin-top:12px;' });
+      g.appendChild(makeStat('Total Students', state.metrics.totalStudents));
+      g.appendChild(makeStat('Latest Admissions', state.metrics.latestAdmissions));
+      g.appendChild(makeStat('Overdue Fees', state.metrics.overdueFees));
+      g.appendChild(makeStat('Hostel Occupancy', state.metrics.hostelOccupancy + '%'));
+      sec.appendChild(g);
+
+      // activity + quick actions
+      const bottom = el('div',{ class:'section', style:'margin-top:12px; display:flex; gap:12px; align-items:flex-start;' });
+      // activity
+      const left = el('div',{ style:'flex:2;' });
+      left.appendChild(el('h2',{}, 'Recent Activity'));
+      const actBox = el('div',{ class:'activity-list', style:'margin-top:8px;' });
+      if(state.activity.length===0) actBox.appendChild(el('div',{ class:'muted' }, 'No activity yet.'));
+      state.activity.slice(0,50).forEach(a => {
+        actBox.appendChild(el('div',{ class:'activity-item' }, `${new Date(a.time).toLocaleString()} — ${a.text}`));
+      });
+      left.appendChild(actBox);
+      bottom.appendChild(left);
+
+      // quick actions
+      const right = el('div',{ style:'flex:1;' });
+      right.appendChild(el('h2',{}, 'Quick Actions'));
+      right.appendChild(el('div',{ class:'muted', style:'margin-top:8px; margin-bottom:8px;' }, 'Shortcuts to common tasks.'));
+      right.appendChild(btn('Add Staff','btn', ()=> setTab('staff')));
+      right.appendChild(btn('Create Role','btn', ()=> setTab('roles')));
+      right.appendChild(btn('Create Module','btn', ()=> setTab('modules')));
+      right.appendChild(btn('New Support Ticket','btn', ()=> setTab('support')));
+      bottom.appendChild(right);
+
+      container.appendChild(sec);
+      container.appendChild(bottom);
+    }
+    function makeStat(label, value){
+      const card = el('div',{ class:'stat' });
+      card.appendChild(el('div',{ class:'label' }, label));
+      card.appendChild(el('div',{ class:'value' }, value));
+      return card;
+    }
+
+    /* ---------- Staff ---------- */
+    function renderStaff(container){
+      const sec = el('div',{ class:'section' });
+      sec.appendChild(el('h2',{}, 'Staff Management'));
+      sec.appendChild(el('div',{ class:'muted' }, 'Add, activate or remove staff members.'));
+
+      // add form
+      const f = el('form',{ style:'margin-top:12px; display:grid; grid-template-columns:1fr 1fr 220px; gap:8px;' });
+      const inpName = el('input',{ type:'text', placeholder:'Full name' });
+      const inpEmail = el('input',{ type:'email', placeholder:'Email' });
+      const selRole = el('select',{});
+      state.roles.forEach(r => selRole.appendChild(el('option',{ value:r.name }, r.name)));
+      const addBtn = btn('Add Staff','btn', ()=> {
+        if(!inpName.value.trim()||!inpEmail.value.trim()) return alert('Name & email required');
+        const s = { id:Date.now(), name:inpName.value.trim(), email:inpEmail.value.trim(), role:selRole.value, active:true };
+        state.staff.push(s); pushActivity(`Added staff ${s.name}`, { type:'staff' }); saveState();
+        inpName.value=''; inpEmail.value='';
+      });
+      f.appendChild(inpName); f.appendChild(inpEmail); f.appendChild(el('div',{}, selRole, addBtn));
+      sec.appendChild(f);
+
+      // table
+      const table = el('table',{ style:'margin-top:14px;' });
+      table.appendChild(el('thead',{}, el('tr',{}, el('th',{}, 'Name'), el('th',{}, 'Email'), el('th',{}, 'Role'), el('th',{}, 'Active'), el('th',{}, ''))));
+      const tbody = el('tbody',{});
+      state.staff.forEach(s => {
+        const tr = el('tr',{});
+        tr.appendChild(el('td',{}, s.name));
+        tr.appendChild(el('td',{}, s.email));
+        tr.appendChild(el('td',{}, s.role));
+        tr.appendChild(el('td',{}, s.active ? 'Yes' : 'No'));
+        const actTd = el('td',{});
+        actTd.appendChild(btn(s.active ? 'Deactivate' : 'Activate','btn secondary', ()=>{
+          s.active = !s.active; pushActivity(`${s.active ? 'Activated' : 'Deactivated'} staff ${s.name}`, { type:'staff' }); saveState();
+        }));
+        actTd.appendChild(btn('Remove','btn secondary', ()=> {
+          if(!confirm('Remove staff?')) return;
+          state.staff = state.staff.filter(x => x.id !== s.id); pushActivity(`Removed staff ${s.name}`, { type:'staff' }); saveState();
+        }));
+        tr.appendChild(actTd);
+        tbody.appendChild(tr);
+      });
+      table.appendChild(tbody);
+      sec.appendChild(table);
+
+      container.appendChild(sec);
+    }
+
+    /* ---------- Roles / RBAC ---------- */
+    function renderRoles(container){
+      const sec = el('div',{ class:'section' });
+      sec.appendChild(el('h2',{}, 'Role-Based Access Control'));
+      sec.appendChild(el('div',{ class:'muted' }, 'Create roles and set module-level permissions.'));
+
+      const top = el('div',{ style:'display:flex; gap:8px; margin-top:12px;' });
+      const input = el('input',{ placeholder:'New role name' });
+      const create = btn('Create Role','btn', ()=> {
+        if(!input.value.trim()) return alert('Role name required');
+        const r = { id:Date.now(), name:input.value.trim(), permissions:{} };
+        state.roles.push(r); pushActivity(`Created role ${r.name}`, { type:'role' }); input.value=''; saveState();
+      });
+      top.appendChild(input); top.appendChild(create); sec.appendChild(top);
+
+      // roles grid
+      const grid = el('div',{ style:'display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-top:12px;' });
+      state.roles.forEach(role => {
+        const box = el('div',{ style:'padding:12px; border-radius:8px; border:1px solid #eef2ff; background:white;' });
+        box.appendChild(el('div',{ style:'font-weight:800; margin-bottom:6px;' }, role.name));
+        box.appendChild(el('div',{ class:'muted' }, 'Permissions'));
+        state.modules.forEach(m => {
+          const row = el('div',{ style:'margin-top:8px; padding:8px; border:1px solid #f1f5f9; border-radius:6px;' });
+          row.appendChild(el('div',{ style:'font-weight:700; margin-bottom:6px;' }, m.name));
+          ['view','add','edit','delete'].forEach(a => {
+            const label = el('label',{ style:'margin-right:10px; font-size:13px;' });
+            const ch = el('input',{ type:'checkbox' });
+            const cur = role.permissions[m.name] || [];
+            ch.checked = cur.includes(a);
+            ch.onchange = () => {
+              const cur2 = role.permissions[m.name] || [];
+              if(ch.checked) role.permissions[m.name] = Array.from(new Set([...cur2, a]));
+              else role.permissions[m.name] = cur2.filter(x => x !== a);
+              pushActivity(`Toggled perm ${a} for ${m.name} on role ${role.name}`, { type:'role' });
+              saveState();
+            };
+            label.appendChild(ch); label.appendChild(document.createTextNode(' ' + a));
+            row.appendChild(label);
+          });
+          box.appendChild(row);
+        });
+        grid.appendChild(box);
+      });
+      sec.appendChild(grid);
+      container.appendChild(sec);
+    }
+
+    /* ---------- Modules & Fields ---------- */
+    function renderModules(container){
+      const sec = el('div',{ class:'section' });
+      sec.appendChild(el('h2',{}, 'Modules & Fields'));
+      sec.appendChild(el('div',{ class:'muted' }, 'Create modules and add custom fields (dropdown options supported).'));
+
+      const top = el('div',{ style:'display:flex; gap:8px; margin-top:12px;' });
+      const mInput = el('input',{ placeholder:'New module name' });
+      const mBtn = btn('Create Module','btn', ()=> {
+        if(!mInput.value.trim()) return alert('Module name required');
+        const m = { id:'m_'+Date.now(), name:mInput.value.trim(), fields:[] };
+        state.modules.push(m); pushActivity(`Created module ${m.name}`, { type:'module' }); mInput.value=''; saveState();
+      });
+      top.appendChild(mInput); top.appendChild(mBtn); sec.appendChild(top);
+
+      const content = el('div',{ style:'display:grid; grid-template-columns:220px 1fr; gap:12px; margin-top:12px;' });
+      const left = el('div',{});
+      state.modules.forEach(m => {
+        const b = el('button',{ class:'nav-btn', style:'display:block; margin-bottom:8px; text-align:left;' }, m.name);
+        b.onclick = () => { state._selectedModule = m.id; renderApp(); };
+        left.appendChild(b);
+      });
+      content.appendChild(left);
+
+      const right = el('div',{});
+      const selected = state.modules.find(x => x.id === state._selectedModule) || state.modules[0] || null;
+      state._selectedModule = selected ? selected.id : null;
+      if(selected){
+        right.appendChild(el('div',{ style:'font-weight:900; font-size:16px;' }, selected.name));
+        right.appendChild(el('div',{ class:'muted', style:'margin-top:6px;' }, 'Fields'));
+        // fields list
+        selected.fields.forEach(f => {
+          const row = el('div',{ style:'display:flex; justify-content:space-between; align-items:center; padding:8px; border:1px solid #f1f5f9; border-radius:6px; margin-top:8px;' });
+          row.appendChild(el('div',{}, el('div',{ style:'font-weight:800;' }, f.name + ' ' + (f.required ? '• required' : '')) , el('div',{ class:'muted' }, '('+f.type+')')));
+          const rbtn = btn('Remove','btn secondary', ()=> { selected.fields = selected.fields.filter(ff => ff.id !== f.id); pushActivity(`Removed field ${f.name} from ${selected.name}`, { type:'module' }); saveState(); });
+          row.appendChild(rbtn);
+          right.appendChild(row);
+        });
+        if(selected.fields.length===0) right.appendChild(el('div',{ class:'muted', style:'margin-top:8px;' }, 'No fields yet.'));
+        // add field form
+        const ff = el('form',{ style:'display:grid; grid-template-columns:1fr 140px 1fr 120px; gap:8px; margin-top:10px;' });
+        const fName = el('input',{ placeholder:'Field name' });
+        const fType = el('select',{});
+        ['text','number','date','dropdown','checkbox'].forEach(t => fType.appendChild(el('option',{ value:t }, t)));
+        const fOptions = el('input',{ placeholder:'Dropdown options (comma)' });
+        const fReqWrap = el('div',{ style:'display:flex; align-items:center; gap:8px;' });
+        const fReq = el('input',{ type:'checkbox' });
+        fReqWrap.appendChild(fReq); fReqWrap.appendChild(el('span',{ class:'muted' }, 'Required'));
+        const addFieldBtn = btn('Add Field','btn', ()=> {});
+        ff.appendChild(fName); ff.appendChild(fType); ff.appendChild(fOptions); ff.appendChild(el('div',{}, fReqWrap, addFieldBtn));
+        ff.onsubmit = e => { e.preventDefault(); if(!fName.value.trim()) return alert('Field name required'); const fieldObj = { id:'f_'+Date.now(), name:fName.value.trim(), type:fType.value, required:fReq.checked }; if(fType.value==='dropdown'){ fieldObj.options = fOptions.value.split(',').map(s=>s.trim()).filter(Boolean); } selected.fields.push(fieldObj); pushActivity(`Added field ${fieldObj.name} to ${selected.name}`, { type:'module' }); saveState(); fName.value=''; fOptions.value=''; fReq.checked=false; };
+        right.appendChild(ff);
+      } else {
+        right.appendChild(el('div',{ class:'muted' }, 'No module selected.'));
+      }
+      content.appendChild(right);
+      sec.appendChild(content);
+      container.appendChild(sec);
+    }
+
+    /* ---------- Reports ---------- */
+    function renderReports(container){
+      const sec = el('div',{ class:'section' });
+      sec.appendChild(el('h2',{}, 'Reports'));
+      sec.appendChild(el('div',{ class:'muted' }, 'Export CSV reports for modules (sample data).'));
+      const grid = el('div',{ style:'display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-top:12px;' });
+      state.modules.forEach(m => {
+        const box = el('div',{ style:'padding:12px; border-radius:8px; border:1px solid #eef2ff; background:white;' });
+        box.appendChild(el('div',{ style:'font-weight:800; margin-bottom:6px;' }, m.name));
+        box.appendChild(el('div',{ class:'muted' }, 'Fields: ' + (m.fields.map(f=>f.name).join(', ') || '(none)')));
+        box.appendChild(btn('Export CSV','btn', ()=> exportCSV(sampleRowsForModule(m), `${m.name}.csv`)));
+        grid.appendChild(box);
+      });
+      sec.appendChild(grid);
+      container.appendChild(sec);
+    }
+    function sampleRowsForModule(m){
+      return [ { name:'Alice', course:'BSc', fee:1000 }, { name:'Bob', course:'BA', fee:900 } ];
+    }
+
+    /* ---------- Activity ---------- */
+    function renderActivity(container){
+      const sec = el('div',{ class:'section' });
+      sec.appendChild(el('h2',{}, 'Activity / Audit Log'));
+      sec.appendChild(el('div',{ class:'muted' }, 'All key actions are recorded here.'));
+      const box = el('div',{ style:'margin-top:12px; max-height:320px; overflow:auto;' });
+      if(state.activity.length===0) box.appendChild(el('div',{ class:'muted' }, 'No activity yet.'));
+      state.activity.forEach(a => {
+        box.appendChild(el('div',{ style:'padding:10px; border:1px solid #f1f5f9; border-radius:8px; margin-bottom:8px;' }, el('div',{ style:'font-size:12px; color:#6b7280;' }, new Date(a.time).toLocaleString()), el('div',{ style:'margin-top:6px; font-weight:700;' }, a.text)));
+      });
+      sec.appendChild(box);
+      container.appendChild(sec);
+    }
+
+    /* ---------- Support ---------- */
+    function renderSupport(container){
+      const sec = el('div',{ class:'section' });
+      sec.appendChild(el('h2',{}, 'Support / Tickets'));
+      sec.appendChild(el('div',{ class:'muted' }, 'Send a support ticket to the platform Developer (demo).'));
+      const form = el('form',{ style:'margin-top:12px; display:grid; gap:8px;' });
+      const s1 = el('input',{ placeholder:'Subject' }); const s2 = el('textarea',{ placeholder:'Message', rows:4 });
+      const submit = btn('Send Ticket','btn', ()=> {});
+      form.appendChild(s1); form.appendChild(s2); form.appendChild(submit);
+      form.onsubmit = e => { e.preventDefault(); if(!s1.value.trim()||!s2.value.trim()) return alert('Subject & message required'); const t = { id:Date.now(), subject:s1.value.trim(), message:s2.value.trim(), status:'open', createdAt:new Date().toISOString(), messages:[] }; state.tickets.unshift(t); pushActivity(`Created ticket: ${t.subject}`, { type:'ticket' }); saveState(); s1.value=''; s2.value=''; };
+      sec.appendChild(form);
+
+      // list
+      const list = el('div',{ style:'margin-top:12px;' });
+      list.appendChild(el('div',{ class:'muted' }, 'Open Tickets'));
+      state.tickets.forEach(t => {
+        list.appendChild(el('div',{ style:'padding:10px; border:1px solid #f1f5f9; border-radius:8px; margin-top:8px;' }, el('div',{ style:'font-weight:800;' }, `${t.subject} `, el('span',{ style:'font-weight:600; color:#6b7280; font-size:12px;' }, `(${t.status})`)), el('div',{ style:'font-size:12px; color:#6b7280;' }, new Date(t.createdAt).toLocaleString()), el('div',{ style:'margin-top:6px;' }, t.message)));
+      });
+      sec.appendChild(list);
+
+      container.appendChild(sec);
+    }
+
+    /* ---------- CSV export (robust) ---------- */
+    function exportCSV(rows, filename='report.csv'){
+      if(!rows || rows.length===0){ alert('No rows to export'); return; }
+      const keys = Object.keys(rows[0]);
+      const escapeCell = (val) => {
+        if(val === null || val === undefined) return '';
+        const s = (typeof val === 'object') ? JSON.stringify(val) : String(val);
+        const needsQuotes = /[",\n]/.test(s);
+        const escaped = s.replace(/"/g, '""');
+        return needsQuotes ? `"${escaped}"` : escaped;
+      };
+      const lines = [ keys.join(','), ...rows.map(r => keys.map(k => escapeCell(r[k])).join(',')) ];
+      const csv = lines.join('\n');
+      const blob = new Blob([csv], { type:'text/csv' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = filename; a.click(); URL.revokeObjectURL(url);
+      pushActivity(`Exported CSV ${filename}`, { type:'report' });
+    }
+
+    /* ---------- init actions ---------- */
+    document.getElementById('btnReset').onclick = () => {
+      if(!confirm('Reset demo data?')) return;
+      localStorage.removeItem(LS_KEY); state = loadState(); pushActivity('Demo reset'); saveState(); renderApp();
+    };
+    document.getElementById('btnSignout').onclick = () => { alert('In demo mode sign out just resets view.'); };
+
+    // initial
+    renderApp();
+  })();
+  </script>
+</body>
+</html> ye check kr
